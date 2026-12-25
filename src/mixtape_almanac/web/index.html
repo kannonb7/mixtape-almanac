@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The browser enforces this: the page may only contact its own site, the host that serves Python, and (when asked to look up genres) MusicBrainz. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net https://musicbrainz.org; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Mixtape Almanac</title>
+<meta name="description" content="Streaks, comebacks, seasonal favorites and songs of the month from your monthly Spotify playlists.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4'%3E%3Cpath fill='%232467d1' d='M0 0h2v2H0z'/%3E%3Cpath fill='%2300a489' d='M2 0h2v2H2z'/%3E%3Cpath fill='%23f0a000' d='M0 2h2v2H0z'/%3E%3Cpath fill='%23d4402f' d='M2 2h2v2H2z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="top">
+  <span class="brand">Mixtape Almanac</span>
+  <div class="row" id="report-actions" hidden>
+    <button class="button" id="edit">Change playlists</button>
+    <button class="button main" id="download">Download this report</button>
+  </div>
+</div>
+<main>
+  <div id="start">
+    <div class="hero">
+      <h1>Your monthly playlists, added up</h1>
+      <p>If you make a playlist every month, this finds them in your Spotify data and works out your longest streaks, comebacks, seasonal favorites and songs of the month.</p>
+    </div>
+    <ul class="names" aria-label="Examples of playlist names it can read">
+      <li class="winter solid">January 2024</li><li class="winter solid">feb24</li><li class="spring solid">03/24</li><li class="spring solid">✨ april ’24 ✨</li>
+      <li class="spring solid">mayo 2024</li><li class="summer solid">2024-06</li><li class="summer solid">Jul 24 🌊</li><li class="summer solid">août 24</li>
+      <li class="autumn solid">sept.24</li><li class="autumn solid">October</li><li class="autumn solid">24.11</li><li class="winter solid">2024 dec</li>
+    </ul>
+    <p class="soft">It recognizes names like these. You can fix or add any month by hand.</p>
+    <div class="drop" id="drop">
+      <h2>Drop your Spotify data here</h2>
+      <p>The .zip from Spotify, or the Playlist1.json inside it. Your file is read in this browser and never uploaded.</p>
+      <div class="row">
+        <button class="button main" id="choose">Choose file</button>
+        <button class="button" id="sample">Try it with made-up playlists</button>
+        <input type="file" id="file" accept=".zip,.json,.csv" multiple hidden>
+      </div>
+      <p class="status" id="status" role="status"></p>
+    </div>
+    <section class="block">
+      <h2>How to get your data</h2>
+      <ol class="steps">
+        <li>Open <a href="https://www.spotify.com/account/privacy/" target="_blank" rel="noreferrer">your Spotify privacy page</a> and find the option to download your data.</li>
+        <li>Request <strong>Account data</strong>. The streaming history options don’t include playlists.</li>
+        <li>Spotify emails you a link, usually within a few days. Download the .zip and drop it above.</li>
+      </ol>
+    </section>
+    <footer><p>Not affiliated with Spotify.</p></footer>
+  </div>
+
+  <div id="review" class="review" hidden>
+    <h1 id="review-title" tabindex="-1"></h1>
+    <p id="review-intro"></p>
+    <div class="rules">
+      <label>Song of the month is
+        <select id="sotm"><option value="first">the first song</option><option value="last">the last song</option><option value="pick">different each time, I’ll pick</option><option value="none">not something I do</option></select></label>
+      <label>A month with no playlist
+        <select id="gaps"><option value="">doesn’t end a streak</option><option value="1">ends a streak</option></select></label>
+      <label>Winter is in
+        <select id="hemisphere"><option value="north">December (north)</option><option value="south">June (south)</option></select></label>
+    </div>
+    <table class="picks">
+      <thead><tr><th>Use</th><th>Playlist</th><th>Month</th><th id="song-head">Song of the month</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p style="margin-top:1rem"><button class="link" id="others"></button></p>
+    <div class="go">
+      <button class="button main" id="make">Make my almanac</button>
+      <button class="button" id="save-setup">Save these choices</button>
+      <button class="link" id="restart">Start over</button>
+      <span id="problem" class="error" role="alert"></span>
+    </div>
+  </div>
+
+  <div id="report" hidden></div>
+</main>
+<script src="report.js"></script>
+<script src="app.js" type="module"></script>
+</body>
+</html>

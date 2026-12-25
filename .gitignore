@@ -1,0 +1,22 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+build/
+dist/
+/site/
+
+# Personal data: never commit your own Spotify export or reports
+*.zip
+Playlist*.json
+my-playlists*.json
+/*.json
+/*.csv
+/*.html
+/*.png
+
+# Personal add-on: fetching from the Spotify API is for private use only.
+# See the top of sync.py before removing these lines.
+/src/mixtape_almanac/sync.py
+/tests/test_sync.py
+/FRIENDS.md

@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mixtape-almanac"
+version = "0.1.0"
+description = "Streaks, comebacks, seasonal favorites and songs of the month from your monthly Spotify playlists"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE", "src/mixtape_almanac/web/fonts/OFL.txt"]
+authors = [{ name = "Kannon Bhattacharyya" }]
+keywords = ["spotify", "playlists", "music", "statistics"]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+almanac = "mixtape_almanac.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mixtape_almanac"]
+artifacts = ["src/mixtape_almanac/sync.py"]  # optional and ignored by git; installed when present
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
