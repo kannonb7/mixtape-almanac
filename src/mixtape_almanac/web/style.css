@@ -189,9 +189,9 @@ table.data td:first-child { font-weight: 680; }
 table.data .strip { min-width: 12rem; }
 .tools { display: flex; gap: .75rem; flex-wrap: wrap; margin-top: 1.25rem; align-items: center; }
 .tools input { min-width: min(18rem, 100%); }
-details { margin-top: 5rem; border-top: 1.5px solid var(--ink); padding-top: 1rem; }
+.notes { margin-top: 5rem; border-top: 1.5px solid var(--ink); padding-top: 1rem; }
 summary { font-weight: 700; cursor: pointer; }
-details li, details p { margin-top: .6rem; max-width: 46rem; }
+.notes li, .notes p { margin-top: .6rem; max-width: 46rem; }
 footer { margin-top: 3rem; font-size: .92rem; color: var(--soft); }
 footer a { color: inherit; }
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 from .names import fold
 
@@ -77,6 +78,7 @@ def base_title(title: str) -> str:
     return re.split(r"\s+[-\u2013\u2014]\s+|\s*[(\[\uff5e]", title)[0].strip() or title
 
 
+@lru_cache(maxsize=None)
 def song_key(title: str, artist: str) -> str:
     """An identifier shared by every release of the same recording."""
     t = clean_title(fold(title))

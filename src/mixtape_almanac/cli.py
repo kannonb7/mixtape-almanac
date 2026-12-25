@@ -15,7 +15,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from . import bridge, details, loaders
-from .report import build_report
+from .report import FONTS, SCRIPTS, STYLES, build_report
 
 
 def build_site(out: Path) -> None:
@@ -23,7 +23,7 @@ def build_site(out: Path) -> None:
     package = files(__package__)
     web = package / "web"
     (out / "fonts").mkdir(parents=True, exist_ok=True)
-    for name in ("index.html", "style.css", "app.js", "report.js"):
+    for name in ("index.html", "app.js", *STYLES, *SCRIPTS):
         (out / name).write_bytes((web / name).read_bytes())
     for font in (web / "fonts").iterdir():
         (out / "fonts" / font.name).write_bytes(font.read_bytes())
@@ -32,7 +32,7 @@ def build_site(out: Path) -> None:
         for f in package.iterdir():
             if f.name.endswith(".py") and f.name not in ("cli.py", "__main__.py", "sync.py"):
                 z.writestr(f"mixtape_almanac/{f.name}", f.read_bytes())
-        for name in ("style.css", "report.js", "fonts/archivo-latin.woff2", "fonts/archivo-latin-ext.woff2"):
+        for name in (*STYLES, *SCRIPTS, *(f"fonts/{font}" for font in FONTS)):
             z.writestr(f"mixtape_almanac/web/{name}", web.joinpath(*name.split("/")).read_bytes())
     (out / "mixtape_almanac.zip").write_bytes(buffer.getvalue())
     (out / ".nojekyll").write_text("")

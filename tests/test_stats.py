@@ -252,3 +252,22 @@ def test_same_title_different_artist():
 def test_years_know_their_months():
     d = by_artist({"2022-12": "a1 a2 a3 a4 a5", "2023-01": "a1 a2 a3 b1 c1", "2023-02": "a1 b1 c1 d1 e1"})
     assert [(y["year"], y["at"], y["varied"]) for y in d["years"]] == [("2022", [0], 0), ("2023", [1, 2], 2)]
+
+
+def test_artists_who_leave_and_return():
+    months = {f"2022-{m:02d}": "z1" for m in range(1, 13)}
+    for m in (1, 2, 9):
+        months[f"2022-{m:02d}"] += " r1"  # returns after six months
+    for m in (1, 2, 3, 4, 5):
+        months[f"2022-{m:02d}"] += " g1"  # a regular who never came back
+    d = by_artist({**months, "2023-01": "z1 n1", "2023-02": "z1 n1"})
+    r, p = d["artist_records"], d["people"]
+    assert p["r"]["gap"] == {"left": 1, "back": 8, "away": 6} and r["comebacks"] == ["r"]
+    assert p["g"]["away"] == 9 and p["g"]["gap"] is None and r["ghosted"] == ["g"]
+    assert r["newcomers"] == ["n"]
+    assert r["winners"] == ["z"]
+
+
+def test_a_month_without_a_playlist_is_not_an_absence():
+    d = by_artist({"2022-01": "a1", "2022-06": "a1", "2022-07": "a1"})
+    assert d["people"]["a"]["gap"] is None and d["artist_records"]["comebacks"] == []

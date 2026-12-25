@@ -9,7 +9,7 @@ description = "Streaks, comebacks, seasonal favorites and songs of the month fro
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
-license-files = ["LICENSE", "src/mixtape_almanac/web/fonts/OFL.txt"]
+license-files = ["LICENSE", "src/mixtape_almanac/web/fonts/*.txt"]
 authors = [{ name = "Kannon Bhattacharyya" }]
 keywords = ["spotify", "playlists", "music", "statistics"]
 dependencies = []

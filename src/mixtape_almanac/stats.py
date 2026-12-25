@@ -189,6 +189,7 @@ def compute(
             "artist": artist_label[a].most_common(1)[0][0], "months": at, "wins": artist_wins[a],
             "songs": sorted(artist_songs[a], key=lambda k: (-songs[k]["count"], songs[k]["months"][0], k)),
             "peak": {"month": peak, "count": per_month[peak][a]}, "streak": _longest_run(at, joined),
+            "gap": _longest_gap(at, when), "away": when[-1] - when[at[-1]],
         }
     artists = [
         {"key": a, "artist": p["artist"], "months": p["months"], "count": len(p["months"]),
@@ -221,7 +222,7 @@ def compute(
         "leaderboard": ranked[:25],
         "artists": artists[:25],
         "people": people,
-        "artist_records": _artist_records(people, bool(wins)),
+        "artist_records": _artist_records(people, bool(wins), when),
         "variety": _variety(month_rows),
         "together": _together(songs, people),
         "same_title": _same_title(songs),
@@ -345,7 +346,13 @@ def _longest_run(at: list[int], joined) -> dict:
     return {"start": best[0], "end": best[1], "length": best[1] - best[0] + 1}
 
 
-def _artist_records(people: dict, has_sotm: bool) -> dict:
+def _longest_gap(at: list[int], when: list[int]) -> dict | None:
+    """The longest absence that ended in a return. Months with no playlist at all don't make one."""
+    gaps = [{"left": a, "back": b, "away": when[b] - when[a] - 1} for a, b in zip(at, at[1:]) if b - a > 1]
+    return max(gaps, key=lambda g: g["away"], default=None)
+
+
+def _artist_records(people: dict, has_sotm: bool, when: list[int]) -> dict:
     def top(rows, key, keep) -> list[str]:
         return sorted((a for a in rows if keep(people[a])), key=lambda a: (*key(people[a]), a))[:5]
 
@@ -353,6 +360,13 @@ def _artist_records(people: dict, has_sotm: bool) -> dict:
         "takeovers": top(people, lambda p: (-p["peak"]["count"], p["peak"]["month"]), lambda p: p["peak"]["count"] > 2),
         "bridesmaids": top(people, lambda p: (-len(p["months"]), -len(p["songs"])), lambda p: not p["wins"] and len(p["months"]) > 1) if has_sotm else [],
         "streaks": top(people, lambda p: (-p["streak"]["length"], p["streak"]["start"]), lambda p: p["streak"]["length"] > 1),
+        "winners": top(people, lambda p: (-len(p["wins"]), -len(p["months"])), lambda p: p["wins"]),
+        # Regulars only: someone seen twice in four years was never really around.
+        "comebacks": top(people, lambda p: (-p["gap"]["away"], -len(p["months"])) if p["gap"] else (0, 0), lambda p: p["gap"] and len(p["months"]) > 2),
+        "ghosted": top(people, lambda p: (-p["away"], -len(p["months"])), lambda p: p["away"] >= 6 and len(p["months"]) > 4),
+        # First seen in the last six months, which only means something in a longer history.
+        "newcomers": top(people, lambda p: (-len(p["months"]), -len(p["songs"]), p["months"][0]),
+                         lambda p: when[-1] - when[0] >= 12 and when[-1] - when[p["months"][0]] < 6 and len(p["months"]) > 1),
     }
 
 
@@ -385,7 +399,9 @@ def _together(songs: dict, people: dict) -> dict:
             a, b = (set(months_of[x]) for x in pair)
             return -len(shared[pair]), -len(a & b) / len(a | b), pair
 
-        return [{"pair": p, "months": shared[p]} for p in sorted((p for p in shared if len(shared[p]) > 1), key=rank)[:6]]
+        often = sorted((len(at) for at in shared.values() if len(at) > 1), reverse=True)[:6]
+        close = [p for p in shared if often and len(shared[p]) >= often[-1]]  # only these can make the list
+        return [{"pair": p, "months": shared[p]} for p in sorted(close, key=rank)[:6]]
 
     return {"artists": pairs({a: p["months"] for a, p in people.items()}), "songs": pairs({k: s["months"] for k, s in songs.items()})}
 

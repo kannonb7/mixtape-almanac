@@ -17,16 +17,24 @@ It doesn't matter how you name your playlists or where your song of the month si
 
 ## What you get
 
-- **Calendar** of every song of the month. Pick any song to light up the months it was in.
+- **An intro** to tap through, then the full report
+- **Calendar** of every song of the month. Press Replay to watch it fill in, or pick any song to light up the months it was in.
+- **Front page**: your biggest stories as newspaper headlines, with an edition for every year
+- **High scores**: an arcade table of the songs and artists you kept most, and the longest streaks
+- **What happened next**: a departures board showing whether each song of the month came back, vanished, or took years to win
+- **Superlatives**: yearbook awards for your artists, such as "Always the bridesmaid" and "Best disappearing act"
+- **Around the year**: a wheel showing when an artist or song turns up, and the songs that belong to each season
+- **The garden**: a flower for every month, with one petal per song
 - **On this month**: what you were playing one, two and three years ago
-- **Most months, streaks and comebacks**: what stays, what leaves and what returns
-- **Songs of the month**: repeat winners, slowest to win, songs that never won, and playlists full of other months' winners
 - **Release dates and genres**: your oldest song of the month, which ones won the month they came out, and the most common genre of each month's winners
-- **Seasons and eras**: songs that come back every winter, and stretches when you kept returning to the same artists
-- **Your artists**: takeovers, streaks, and the ones who never won. Pick any artist to see their whole history.
-- **Mixed months**: your most varied and most homogenous playlists, and when you discovered the most artists
-- **What goes together**: artists and songs that share the most playlists, and different songs with the same title
-- **Year recap cards**: a picture of each year to save or share
+- **And more**: comebacks, eras, your most varied and most homogenous months, artists and songs that go together, and a searchable list of every song
+- **Share cards**: a year recap, album track list, front page, garden or artist wheel, sized for a post or a phone wallpaper
+
+Pick any artist to see their whole history.
+
+![The front page section](docs/front-page.png)
+
+![The garden section](docs/garden.png)
 
 <img src="docs/recap.png" alt="A year recap card made from invented playlists" width="360">
 
@@ -228,7 +236,9 @@ stats = ma.compute(playlists, setup)  # everything in the report, as a plain dic
 | `details.py` | release dates and genres from MusicBrainz |
 | `settings.py` | small files kept between runs |
 | `bridge.py` | the steps shared by the webpage and command line |
-| `web/` | the webpage |
+| `web/app.js` | the webpage: opening files and checking months |
+| `web/report.js` | the report |
+| `web/scenes.js` | the themed sections, intro and share cards |
 
 ### Hosting your own copy
 
@@ -239,6 +249,6 @@ stats = ma.compute(playlists, setup)  # everything in the report, as a plain dic
 
 ## Credits
 
-MIT license. The [Archivo](https://github.com/Omnibus-Type/Archivo) typeface is under the SIL Open Font License. The webpage loads [Pyodide](https://pyodide.org) from jsDelivr. Genres and original release dates come from [MusicBrainz](https://musicbrainz.org/doc/About/Data_License).
+MIT license. The typefaces are Archivo, Playfair Display, Press Start 2P and Share Tech Mono (SIL Open Font License) and Yellowtail (Apache License 2.0). Their licenses are in `src/mixtape_almanac/web/fonts`. The webpage loads [Pyodide](https://pyodide.org) from jsDelivr. Genres and original release dates come from [MusicBrainz](https://musicbrainz.org/doc/About/Data_License).
 
 Not affiliated with, or endorsed by, Spotify.

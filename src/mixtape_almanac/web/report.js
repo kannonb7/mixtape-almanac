@@ -7,7 +7,7 @@
 
   // Text always goes in as text, never as HTML: song and playlist names come from a file.
   function h(tag, props, ...kids) {
-    const svg = ["svg", "rect", "text", "line", "g"].includes(tag);
+    const svg = ["svg", "rect", "text", "line", "g", "path"].includes(tag);
     const el = svg ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
     for (const [k, v] of Object.entries(props || {})) {
       if (v == null || v === false) continue;
@@ -34,7 +34,7 @@
     const by = (key) => [h("span", { cls: "t" }, S[key].title), h("span", { cls: "a" }, S[key].artist)];
 
     // --- tooltip
-    document.querySelectorAll(".tip, .trace, .sheet").forEach((x) => x.remove());
+    document.querySelectorAll(".tip, .trace, .sheet, .tour").forEach((x) => x.remove());
     const tip = h("div", { cls: "tip", hidden: true });
     const bar = h("div", { cls: "trace", hidden: true, role: "region", "aria-label": "Traced song" });
     const sheet = h("dialog", { cls: "sheet", "aria-label": "Artist", onclick: (e) => { if (e.target === sheet) sheet.close(); } });
@@ -102,10 +102,11 @@
         h("p", {}, `${count(p.months.length, "month")}, ${count(p.songs.length, "song")}${so ? `, ${count(p.wins.length, "song")} of the month` : ""}. `,
           p.months.length > 1 ? `First in ${at(p.months[0])}, most recently in ${at(last)}.` : `Only in ${at(last)}.`),
         strip(p.months, p.wins),
-        h("dl", { cls: "facts" },
+        h("div", { cls: "pair" }, scenes.wheel(p.months, p.wins, p.artist), h("dl", { cls: "facts" },
+          h("div", {}, h("dt", {}, "Around the year"), h("dd", {}, scenes.reliable(p.months) || "No month has come up twice")),
           h("div", {}, h("dt", {}, "Biggest month"), h("dd", {}, `${at(p.peak.month)}, ${count(p.peak.count, "song")}`)),
           h("div", {}, h("dt", {}, "Longest streak"), h("dd", {}, p.streak.length > 1 ? run(p.streak) : "Never two months in a row")),
-          p.wins.length > 0 && h("div", {}, h("dt", {}, "Songs of the month"), h("dd", {}, p.wins.map((i) => `${S[M[i].sotm].title} (${short(M[i].month)})`).join(", ")))),
+          p.wins.length > 0 && h("div", {}, h("dt", {}, "Songs of the month"), h("dd", {}, p.wins.map((i) => `${S[M[i].sotm].title} (${short(M[i].month)})`).join(", "))))),
         table([["Song"], ["First month"], ["Months", 1]], p.songs.map((k) => h("tr", {},
           h("td", {}, h("button", { cls: "link", onclick: () => { sheet.close(); trace(k); } }, S[k].title)), h("td", {}, short(M[S[k].months[0]].month)), h("td", { cls: "num" }, S[k].count))))));
       if (!sheet.open) sheet.showModal();
@@ -117,7 +118,8 @@
       h("h1", {}, M.length === 1 ? long(sum.first) : `${long(sum.first)} to ${long(sum.last)}`),
       h("p", {}, `${count(sum.months, "monthly playlist")}, ${count(sum.songs, "song")}, ${count(sum.artists, "artist")}. `,
         `${pct(sum.one_month_songs / sum.songs)} of the songs lasted a single month.`,
-        sum.gaps.length ? ` No playlist for ${sum.gaps.length > 4 ? count(sum.gaps.length, "month") : sum.gaps.map(short).join(", ")}.` : ""));
+        sum.gaps.length ? ` No playlist for ${sum.gaps.length > 4 ? count(sum.gaps.length, "month") : sum.gaps.map(short).join(", ")}.` : ""),
+      h("div", { cls: "row" }, h("button", { cls: "button main", onclick: () => scenes.tour() }, "Play the intro"), h("button", { cls: "button", onclick: (e) => scenes.replay(e.target, wall) }, "Replay")));
 
     // --- calendar wall
     const index = new Map(M.map((m, i) => [m.month, i]));
@@ -147,11 +149,10 @@
       e.target.remove();
     } }, `Show top ${d.leaderboard.length}`));
 
-    // --- records
-    const from = (k) => { const s = S[k].streak; return `${s.length} in a row, ${short(M[s.start].month)} to ${short(M[s.end].month)}`; };
+    // --- comebacks
     const records = h("div", { cls: "cols" },
-      group("Longest streaks", d.streaks.slice(0, 5).map((k) => line(k, from(k))), "No song has appeared two months in a row."),
-      group("Biggest comebacks", d.comebacks.slice(0, 5).map((k) => { const c = S[k].comeback; return line(k, `Gone for ${span(c.away)}, back in ${short(M[c.back].month)}`); }), "No song has left and come back."),
+      group("Biggest song comebacks", d.comebacks.slice(0, 5).map((k) => { const c = S[k].comeback; return line(k, `Gone for ${span(c.away)}, back in ${short(M[c.back].month)}`); }), "No song has left and come back."),
+      group("Biggest artist comebacks", d.artist_records.comebacks.map((a) => artistLine(a, `Gone for ${span(People[a].gap.away)}, back in ${short(M[People[a].gap.back].month)}`)), "No regular artist has left and come back."),
       group("Still going", d.current_streaks.map((x) => line(x.song, `${x.length} in a row as of ${short(sum.last)}`)), "Nothing in your latest playlist was in the one before."));
 
     // --- song of the month
@@ -191,12 +192,15 @@
         group("Oldest songs of the month", age.oldest.map((x) => line(x.song, `Released ${day(x.released)}, won ${short(M[x.month].month)}`)), ""),
         h("div", {}, h("h3", {}, "By decade"), bar2(age.decades.map((x) => [`${x.decade}s`, x.count])))));
 
+    // --- the themed sections, from scenes.js
+    const scenes = window.Almanac.scenes({ d, S, M, People, so, sum, at, short, span, pct, trace, openArtist, say, quiet, block, group, line, artistOf, root, monthSeason });
+    const seasonLine = (key, text) => { const x = line(key, text); x.addEventListener("click", () => scenes.spin(key)); return x; };
+
     // --- seasons
-    const seasons = block("Songs that belong to a season",
-      "Ranked by how reliably a song comes back in that season and stays away the rest of the year, so year-round favorites don\u2019t take over.",
-      h("div", { cls: "cols four" }, SEASONS.map(([id, name]) => {
+    const seasons = scenes.seasons(
+      h("div", { cls: "cols" }, SEASONS.map(([id, name]) => {
         const s = d.seasons[id];
-        return h("div", { cls: `season ${id}` }, h("h3", {}, name), s.songs.length ? s.songs.map((r) => line(r.song,
+        return h("div", { cls: `season ${id}` }, h("h3", {}, name), s.songs.length ? s.songs.map((r) => seasonLine(r.song,
           `${r.years} of ${s.total} ${id === "autumn" ? (s.total === 1 ? "fall" : "falls") : name.toLowerCase() + (s.total === 1 ? "" : "s")}, ${r.elsewhere ? `${r.elsewhere} of ${s.others} other seasons` : "never outside it"}`))
           : h("p", { cls: "none-yet" }, s.total < 2 ? `Needs playlists from two different ${id === "autumn" ? "falls" : name.toLowerCase() + "s"}.` : `No song has come back for a second ${name.toLowerCase()} yet.`));
       })));
@@ -244,9 +248,10 @@
         h("ul", {}, e.songs.map((k) => h("li", {}, h("button", { cls: "link", ...pick(k) }, S[k].title))))))));
 
     // --- new songs
-    const months = M.length > 1 && block("New songs and returning songs",
-      d.adventurous && `${at(d.adventurous.most)} was your most adventurous month: ${pct(M[d.adventurous.most].new_share)} of it was new. ${at(d.adventurous.least)} was the least, at ${pct(M[d.adventurous.least].new_share)}.`,
-      h("div", { cls: "key" }, h("span", { cls: "new" }, h("i"), "New"), h("span", { cls: "old" }, h("i"), "Returning")), bars());
+    const months = block("The garden",
+      `One flower per month and one petal per song. Full-color petals are new songs, and pale ones are returning.${d.adventurous ? " " : ""}` + (d.adventurous ? `${at(d.adventurous.most)} was your most adventurous month: ${pct(M[d.adventurous.most].new_share)} of it was new. ${at(d.adventurous.least)} was the least, at ${pct(M[d.adventurous.least].new_share)}.` : ""),
+      scenes.garden(), M.length > 1 && h("details", { cls: "more" }, h("summary", {}, "See it as a chart"),
+        h("div", { cls: "key" }, h("span", { cls: "new" }, h("i"), "New"), h("span", { cls: "old" }, h("i"), "Returning")), bars()));
     function bars() {
       const W = 1100, H = 240, L = 34, max = Math.max(...M.map((m) => m.size));
       const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000].find((s) => max / s <= 4) || 2000;
@@ -308,25 +313,9 @@
       [["Artist"], ["When"], ["Months", 1], ["Different songs", 1], ...(so ? [["Wins", 1]] : [])],
       d.artists.slice(0, 15).map((a) => h("tr", {}, h("td", {}, person(a.key)), h("td", { style: "width:45%" }, strip(a.months)), h("td", { cls: "num" }, a.count), h("td", { cls: "num" }, a.songs), so && h("td", { cls: "num" }, a.wins)))),
       h("div", { cls: "cols" },
+        group("Gone quiet", rec.ghosted.map((a) => artistLine(a, `${count(People[a].months.length, "month")}, none since ${at(People[a].months[People[a].months.length - 1])}`)), "None of your regulars has been away for six months."),
         group("Artist takeovers", rec.takeovers.map((a) => artistLine(a, `${People[a].peak.count} of ${count(M[People[a].peak.month].size, "song")} in ${at(People[a].peak.month)}`)), "No artist has had three songs in one playlist."),
-        so && group("Always the bridesmaid", rec.bridesmaids.map((a) => artistLine(a, `${count(People[a].months.length, "month")}, ${count(People[a].songs.length, "song")}, never song of the month`)), "Every artist you kept has won."),
-        group("Longest artist streaks", rec.streaks.map((a) => artistLine(a, run(People[a].streak))), "No artist has appeared two months in a row.")));
-
-    // --- a picture for each year
-    const canvas = h("canvas", { width: 1080, height: 1350, role: "img" });
-    const which = h("div", { cls: "row", role: "group", "aria-label": "Year" }, d.years.map((y) => h("button", { cls: "button", "data-y": y.year, onclick: () => showYear(y) }, y.year)));
-    let shown;
-    function showYear(y) {
-      shown = y;
-      which.querySelectorAll("button").forEach((b) => { const on = b.dataset.y === y.year; b.classList.toggle("main", on); b.setAttribute("aria-pressed", on); });
-      canvas.setAttribute("aria-label", `Recap of ${y.year}: ${count(y.songs, "song")}, top artist ${y.artist}, most kept song ${S[y.song].title}`);
-      drawYear(canvas, y, S, M);
-      // Draw again once the typeface is ready.
-      Promise.all(["800 expanded 90px Archivo", "700 condensed 30px Archivo", "500 30px Archivo"].map((f) => document.fonts.load(f))).then(() => shown === y && drawYear(canvas, y, S, M), () => {});
-    }
-    showYear(d.years[d.years.length - 1]);
-    const cards = block("Year recap cards", "A picture of each year to save or share.", h("div", { cls: "tools" }, which), h("div", { cls: "card" }, canvas),
-      h("div", { cls: "tools" }, h("button", { cls: "button main", onclick: () => canvas.toBlob((b) => save(`almanac-${shown.year}.png`, b, "image/png")) }, "Save image")));
+        so && group("Always the bridesmaid", rec.bridesmaids.map((a) => artistLine(a, `${count(People[a].months.length, "month")}, ${count(People[a].songs.length, "song")}, never song of the month`)), "Every artist you kept has won.")));
 
     // --- every song
     const keys = Object.keys(S).sort((a, b) => S[b].count - S[a].count || S[a].title.localeCompare(S[b].title));
@@ -349,7 +338,7 @@
     const every = block("Every song", null, h("div", { cls: "tools" }, search, h("button", { cls: "button", onclick: csv }, "Download as CSV"), found),
       h("div", { cls: "scroll" }, h("table", { cls: "data" }, h("thead", {}, h("tr", {}, ["Song", "Artist", "First month", "Last month"].map((t) => h("th", {}, t)), h("th", { cls: "num" }, "Months"), h("th", { cls: "num" }, "Longest streak"), so && h("th", { cls: "num" }, "Wins"))), body)));
 
-    const notes = h("details", {}, h("summary", {}, "How things are counted"), h("ul", {},
+    const notes = h("details", { cls: "notes" }, h("summary", {}, "How things are counted"), h("ul", {},
       h("li", {}, "A song counts once per month. Remasters, deluxe versions and radio edits count as the same song. Live versions, remixes and re-recordings don\u2019t."),
       so && h("li", {}, "A song of the month added by hand counts as part of that month, even if it isn\u2019t in the playlist."),
       h("li", {}, sum.gaps_break_streaks ? "A month with no playlist ends a streak." : "A month with no playlist doesn\u2019t end a streak."),
@@ -360,20 +349,22 @@
       genres && h("li", {}, "A calendar month\u2019s genre has to have won at least twice. Genres come from MusicBrainz, where volunteers vote on them."),
       h("li", {}, "Eras group months by shared artists. They are only shown if the split scores higher than 40 random shufflings of your months.")));
 
-    const parts = [head, wall, thisMonth,
-      block("Most months", "Each tick is a month, colored by season. Taller ticks are months it was song of the month.".slice(0, so ? undefined : 45), board, more),
-      block("Streaks and comebacks", null, records), sotm, genres, ages, so && extra, seasons, eras, artists, mixed, together, months, similar, years, cards, every, notes,
+    const scores = block("High scores", "The songs and artists in the most monthly playlists, and the longest runs without a break.", scenes.arcade(),
+      h("details", { cls: "more" }, h("summary", {}, "See when each song appeared"), h("p", { cls: "soft", style: "margin-top:.8rem" }, `Each tick is a month, colored by season.${so ? " Taller ticks are months it was song of the month." : ""}`), board, more));
+    const parts = [head, wall, scenes.front, thisMonth, scores, block("Comebacks", null, records), scenes.board, sotm, genres, ages, so && extra,
+      scenes.superlatives, artists, seasons, eras, months, mixed, together, similar, years, scenes.cards, every, notes,
       h("footer", {}, h("p", {}, "Made with Mixtape Almanac. Not affiliated with Spotify."))].filter(Boolean);
     // The menu lists whatever sections this report has.
     const menu = h("nav", { cls: "menu", "aria-label": "Sections" }, parts.filter((x) => x.id).map((x) => h("a", { href: `#${x.id}` }, x.querySelector("h2").textContent)));
     parts.splice(2, 0, menu);
     root.replaceChildren(...parts);
     trace(d.leaderboard[0]);
+    scenes.welcome();
   }
 
   // Draws one year as a 1080 by 1350 picture. Colors are fixed so that it looks the same wherever it is shared.
-  function drawYear(canvas, y, S, M) {
-    const g = canvas.getContext("2d"), ink = "#2b1b3d", soft = "#6b5f78", edge = 60, wide = 1080 - 2 * edge;
+  function drawYear(g, y, S, M) {
+    const ink = "#2b1b3d", soft = "#6b5f78", edge = 60, wide = 1080 - 2 * edge;
     const fill = { winter: ["#2467d1", "#fff"], spring: ["#00a489", "#1c1029"], summer: ["#f0a000", "#1c1029"], autumn: ["#d4402f", "#fff"] };
     const face = (weight, width, size) => { g.font = `${weight} ${width} ${size}px Archivo, "Helvetica Neue", Arial, sans-serif`; };
     const clip = (text, max) => {
@@ -434,5 +425,5 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
 
-  window.Almanac = { render, save, h, count, MONTHS };
+  window.Almanac = { render, save, h, count, MONTHS, drawYear };
 })();

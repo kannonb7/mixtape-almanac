@@ -6,6 +6,10 @@ import base64
 import json
 from importlib.resources import files
 
+STYLES = ("style.css", "scenes.css")
+SCRIPTS = ("report.js", "scenes.js")
+FONTS = ("archivo-latin.woff2", "archivo-latin-ext.woff2", "playfair-latin.woff2", "press-start-latin.woff2", "share-tech-latin.woff2", "yellowtail-latin.woff2")
+
 _PAGE = """<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -28,10 +32,10 @@ _PAGE = """<!DOCTYPE html>
 
 def build_report(stats: dict) -> str:
     web = files(__package__) / "web"
-    css = (web / "style.css").read_text("utf-8")
-    for name in ("archivo-latin", "archivo-latin-ext"):
-        font = base64.b64encode((web / "fonts" / f"{name}.woff2").read_bytes()).decode()
-        css = css.replace(f"fonts/{name}.woff2", f"data:font/woff2;base64,{font}")
+    css, js = ("\n".join((web / name).read_text("utf-8") for name in names) for names in (STYLES, SCRIPTS))
+    for name in FONTS:
+        font = base64.b64encode((web / "fonts" / name).read_bytes()).decode()
+        css = css.replace(f"fonts/{name}", f"data:font/woff2;base64,{font}")
     # Escaping "<" keeps a song called "</script>" from ending the script block.
     data = json.dumps(stats, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-    return _PAGE % {"css": css, "js": (web / "report.js").read_text("utf-8"), "data": data}
+    return _PAGE % {"css": css, "js": js, "data": data}

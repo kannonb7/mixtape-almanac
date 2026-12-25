@@ -85,7 +85,7 @@ addEventListener("drop", (e) => { if (!$("start").hidden && e.dataTransfer.files
 function show(id) {
   for (const x of ["start", "review", "report"]) $(x).hidden = x !== id;
   $("report-actions").hidden = id !== "report";
-  if (id !== "report") document.querySelectorAll(".trace, .tip, .sheet").forEach((x) => x.remove());
+  if (id !== "report") document.querySelectorAll(".trace, .tip, .sheet, .tour").forEach((x) => x.remove());
   scrollTo({ top: 0, behavior: "instant" });
 }
 function showReview() {
